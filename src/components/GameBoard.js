@@ -1,86 +1,91 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 
-// onComplete 프롭을 추가로 받습니다.
+const SNAP_DISTANCE = 20; // 정답 위치에서 이 거리(px) 안에 놓으면 딱 붙는다
+
+// 화면 폭에 맞춘 퍼즐판 크기 (최대 500px)
+const fitBoard = () => Math.min(500, window.innerWidth - 32);
+
 const GameBoard = ({ image, gridSize, onComplete }) => {
   const [pieces, setPieces] = useState([]);
-  const boardSize = 500;
+  const [boardSize, setBoardSize] = useState(fitBoard);
   const pieceSize = boardSize / gridSize;
 
-  const snapSound = new Audio('/sounds/snap.mp3');
-  const successSound = new Audio('/sounds/success.mp3');
+  // 효과음은 한 번만 만들어 재사용
+  const sounds = useMemo(() => ({
+    snap: new Audio(`${process.env.PUBLIC_URL}/sounds/snap.mp3`),
+    success: Object.assign(new Audio(`${process.env.PUBLIC_URL}/sounds/success.mp3`), { volume: 0.5 }),
+  }), []);
+  const play = (audio) => { audio.currentTime = 0; audio.play().catch(() => {}); };
 
+  // 조각 위치는 판 크기에 대한 비율(0~1)로 저장해서, 창 크기가 바뀌어도 그대로 유지된다
   useEffect(() => {
     const newPieces = [];
     for (let row = 0; row < gridSize; row++) {
       for (let col = 0; col < gridSize; col++) {
         newPieces.push({
           id: `piece-${row}-${col}`,
-          correctX: col * pieceSize,
-          correctY: row * pieceSize,
-          currentX: Math.random() * (boardSize - pieceSize),
-          currentY: Math.random() * (boardSize - pieceSize),
+          row,
+          col,
+          x: Math.random() * (1 - 1 / gridSize),
+          y: Math.random() * (1 - 1 / gridSize),
           isMatched: false,
         });
       }
     }
     setPieces(newPieces);
-  }, [image, gridSize, pieceSize]);
+  }, [image, gridSize]);
 
-  const handleDragEnd = (id, endX, endY) => {
-    setPieces(prev => {
-      const updatedPieces = prev.map(p => {
-        if (p.id === id) {
-          const distance = Math.sqrt(
-            Math.pow(endX - p.correctX, 2) + Math.pow(endY - p.correctY, 2)
-          );
+  useEffect(() => {
+    const onResize = () => setBoardSize(fitBoard());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
-          if (distance < 20) {
-            snapSound.play().catch(e => console.log("오디오 재생 실패:", e));
-            return { ...p, currentX: p.correctX, currentY: p.correctY, isMatched: true };
-          }
-          return { ...p, currentX: endX, currentY: endY };
-        }
-        return p;
-      });
+  // 완성 판정은 상태가 바뀐 뒤 한 번만 (상태 갱신 함수 안에서 하면 개발 모드에서 두 번 실행된다)
+  const solved = pieces.length > 0 && pieces.every((p) => p.isMatched);
+  useEffect(() => {
+    if (solved) {
+      play(sounds.success);
+      onComplete?.();
+    }
+  }, [solved]); // eslint-disable-line react-hooks/exhaustive-deps
 
-      const allMatched = updatedPieces.every(p => p.isMatched);
-      if (allMatched && updatedPieces.length > 0) {
-        successSound.volume = 0.5; // 볼륨을 50%로 조절
-        successSound.play().catch(e => console.log("오디오 재생 실패:", e));
-        // alert 대신 부모 컴포넌트의 함수를 실행합니다.
-        if (onComplete) onComplete(); 
-      }
-
-      return updatedPieces;
-    });
+  const handleDragEnd = (piece, endX, endY) => {
+    const correctX = piece.col * pieceSize, correctY = piece.row * pieceSize;
+    const matched = Math.hypot(endX - correctX, endY - correctY) < SNAP_DISTANCE;
+    if (matched) play(sounds.snap);
+    setPieces((prev) => prev.map((p) => p.id !== piece.id ? p : matched
+      ? { ...p, x: p.col / gridSize, y: p.row / gridSize, isMatched: true }
+      : { ...p, x: endX / boardSize, y: endY / boardSize }));
   };
 
   return (
-    <div className="game-board" style={{ width: boardSize, height: boardSize, position: 'relative', background: '#ddd', borderRadius: '8px', margin: '0 auto' }}>
-      {pieces.map((piece) => (
-        <motion.div
-          key={piece.id}
-          drag={!piece.isMatched}
-          dragMomentum={false}
-          onDragEnd={(e, info) => {
-            handleDragEnd(piece.id, piece.currentX + info.offset.x, piece.currentY + info.offset.y);
-          }}
-          animate={{ x: piece.currentX, y: piece.currentY }}
-          style={{
-            width: pieceSize,
-            height: pieceSize,
-            position: 'absolute',
-            backgroundImage: `url(${image})`,
-            backgroundSize: `${boardSize}px ${boardSize}px`,
-            backgroundPosition: `-${piece.correctX}px -${piece.correctY}px`,
-            border: piece.isMatched ? 'none' : '1px solid rgba(255,255,255,0.2)',
-            zIndex: piece.isMatched ? 0 : 5,
-            cursor: piece.isMatched ? 'default' : 'grab',
-          }}
-          whileDrag={{ scale: 1.05, zIndex: 10 }}
-        />
-      ))}
+    <div className="game-board" style={{ width: boardSize, height: boardSize, position: 'relative', background: '#ddd', borderRadius: '8px', margin: '0 auto', touchAction: 'none' }}>
+      {pieces.map((piece) => {
+        const x = piece.x * boardSize, y = piece.y * boardSize;
+        return (
+          <motion.div
+            key={piece.id}
+            drag={!piece.isMatched}
+            dragMomentum={false}
+            onDragEnd={(e, info) => handleDragEnd(piece, x + info.offset.x, y + info.offset.y)}
+            animate={{ x, y }}
+            style={{
+              width: pieceSize,
+              height: pieceSize,
+              position: 'absolute',
+              backgroundImage: `url(${image})`,
+              backgroundSize: `${boardSize}px ${boardSize}px`,
+              backgroundPosition: `-${piece.col * pieceSize}px -${piece.row * pieceSize}px`,
+              border: piece.isMatched ? 'none' : '1px solid rgba(255,255,255,0.2)',
+              zIndex: piece.isMatched ? 0 : 5,
+              cursor: piece.isMatched ? 'default' : 'grab',
+            }}
+            whileDrag={{ scale: 1.05, zIndex: 10 }}
+          />
+        );
+      })}
     </div>
   );
 };

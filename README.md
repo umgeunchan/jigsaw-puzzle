@@ -1,70 +1,51 @@
-# Getting Started with Create React App
+# 직소 퍼즐
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+내 사진을 올리면 조각으로 잘라 섞어 주는 브라우저 퍼즐 게임입니다. 조각을 끌어다 제자리에 가까이 놓으면 '딱' 소리와 함께 붙고, 모두 맞추면 축하 화면이 나옵니다.
 
-## Available Scripts
+**▶ 플레이: https://jigsaw-puzzle-psi.vercel.app**
 
-In the project directory, you can run:
+![게임 화면](docs/screenshot.png)
 
-### `npm start`
+## 주요 기능
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- **내 사진으로 퍼즐 만들기**: 어떤 비율의 사진이든 가운데를 정사각형으로 잘라 써서 늘어나 보이지 않습니다.
+- **난이도 2×2 ~ 6×6**: 슬라이더로 조각 수를 고릅니다(4~36조각).
+- **스냅**: 정답 위치에서 20px 안에 놓으면 자동으로 붙고 더 이상 움직이지 않습니다.
+- **효과음**: 조각이 맞을 때와 퍼즐을 완성했을 때 소리가 납니다.
+- **모바일 지원**: 퍼즐판이 화면 폭에 맞춰 줄어들고, 터치로 조각을 끌 수 있습니다.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## 실행 방법
 
-### `npm test`
+```bash
+git clone https://github.com/umgeunchan/jigsaw-puzzle.git
+cd jigsaw-puzzle
+npm install
+npm start          # http://localhost:3000
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+`npm run build`로 배포용 파일을 `build/`에 만듭니다.
 
-### `npm run build`
+## 구조
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```
+jigsaw-puzzle/
+├── public/
+│   └── sounds/            # snap.mp3, success.mp3
+└── src/
+    ├── App.js             # 사진 업로드(정사각형 자르기), 난이도 설정, 화면 전환, 완성 메시지
+    ├── App.css
+    └── components/
+        └── GameBoard.js   # 조각 생성·섞기, 드래그와 스냅, 완성 판정, 효과음
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## 구현 메모
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+- **조각 그리기**: 이미지를 실제로 자르지 않고, 각 조각의 `background-position`을 정답 위치만큼 밀어서 같은 이미지의 다른 부분이 보이게 합니다.
+- **화면 크기와 무관한 위치**: 조각 위치를 퍼즐판 크기에 대한 비율(0~1)로 저장해서, 창 크기가 바뀌어도 조각이 제자리를 유지합니다.
+- **완성 판정**: 상태 갱신 함수 안이 아니라 상태가 바뀐 뒤 `useEffect`에서 판정해, 개발 모드(StrictMode)에서 효과음이 두 번 나는 문제를 막았습니다.
 
-### `npm run eject`
+## 기술 스택
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- React 19 (Create React App)
+- Framer Motion (드래그·애니메이션)
+- lucide-react (아이콘)

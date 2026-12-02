@@ -9,12 +9,22 @@ function App() {
   const [gameStarted, setGameStarted] = useState(false);
   const [isGameOver, setIsGameOver] = useState(false); //
 
+  // 퍼즐판이 정사각형이라, 사진 가운데를 정사각형으로 잘라 써야 늘어나 보이지 않는다
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
-    if (file) {
-      setImage(URL.createObjectURL(file));
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = Math.min(side, 1000);
+      canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      setImage(canvas.toDataURL('image/jpeg', 0.9));
       setIsGameOver(false);
-    }
+    };
+    img.src = url;
   };
 
   const handleStartGame = () => {
